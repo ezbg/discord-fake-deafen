@@ -1,5 +1,5 @@
 (() => {
-    if (window.__fd_cleanup_v4) window.__fd_cleanup_v4();
+    if (window.__fd_cleanup_v5) window.__fd_cleanup_v5();
 
     // ==== 1. RECHERCHE DES MODULES ====
     let _mods = webpackChunkdiscord_app.push([[Symbol()], {}, (r) => r.c]);
@@ -20,42 +20,38 @@
     };
 
     const voice = findByProps('isSelfDeaf', 'isSelfMute');
+    const audioActions = findByProps('toggleSelfMute', 'toggleSelfDeaf');
     const socketModule = findByProps('getSocket');
     const selectedStore = findByProps('getVoiceChannelId');
     const channelStore = findByProps('getChannel');
 
     const socket = socketModule?.getSocket();
-    if (!voice || !socket) return console.error("[FakeDeafen] Modules introuvables.");
+    if (!voice || !socket || !audioActions) return console.error("[FakeDeafen] Modules introuvables.");
 
-    // Sauvegarde de la vraie fonction d'envoi WebSocket
     if (!socket.__originalSend) socket.__originalSend = socket.send;
     const originalSend = socket.__originalSend;
 
     let fake = false;
+    let wasMutedBeforeFake = false;
 
-    // ==== 2. INTERCEPTION RÉSEAU UNIQUEMENT ====
-    // On laisse voice.isSelfDeaf intact pour que ton son et tes boutons (aria-checked) restent réels
+    // ==== 2. INTERCEPTION RÉSEAU ====
     socket.send = function(op, data) {
-        // Opcode 4 = VOICE_STATE_UPDATE (envoyé quand tu mutes, deafen, ou changes de salon)
         if (fake && op === 4 && data && typeof data === 'object') {
             data = {
                 ...data,
                 self_deaf: true,
-                // Discord force souvent self_mute à true quand self_deaf est actif
-                self_mute: true 
+                self_mute: true
             };
         }
         return originalSend.call(this, op, data);
     };
 
-    // Fonction pour forcer l'envoi immédiat de l'état au serveur sans toucher au client local
     const pushVoiceState = () => {
         try {
             const channelId = selectedStore?.getVoiceChannelId();
             if (!channelId) return;
             const channel = channelStore?.getChannel(channelId);
 
-            // On lit ton VRAI état local
             const realMute = voice.isSelfMute() ?? false;
             const realDeaf = voice.isSelfDeaf() ?? false;
 
@@ -74,7 +70,7 @@
 
     // ==== 3. PANNEAU FLOTTANT ====
     const panel = document.createElement('div');
-    panel.id = 'fd-panel-v4';
+    panel.id = 'fd-panel-v5';
     Object.assign(panel.style, {
         position: 'fixed', bottom: '20px', right: '20px', zIndex: '99999',
         display: 'flex', flexDirection: 'column', gap: '8px',
@@ -94,6 +90,20 @@
         fake = !fake;
         btn.textContent = fake ? '✅ Fake Deafen : ON' : '🎧 Fake Deafen : OFF';
         btn.style.background = fake ? '#3BA55D' : '#ED4245';
+
+        if (fake) {
+            // On sauvegarde l'état du micro et on le coupe réellement pour éviter le cercle vert
+            wasMutedBeforeFake = voice.isSelfMute();
+            if (!wasMutedBeforeFake) {
+                audioActions.toggleSelfMute();
+            }
+        } else {
+            // On rétablit le micro s'il n'était pas muté avant
+            if (!wasMutedBeforeFake && voice.isSelfMute()) {
+                audioActions.toggleSelfMute();
+            }
+        }
+
         pushVoiceState();
     };
     panel.appendChild(btn);
@@ -104,19 +114,22 @@
         background: '#4E5058', color: 'white', padding: '8px', borderRadius: '6px',
         border: 'none', cursor: 'pointer', fontWeight: 'bold'
     });
-    kill.onclick = () => window.__fd_cleanup_v4();
+    kill.onclick = () => window.__fd_cleanup_v5();
     panel.appendChild(kill);
 
     document.body.appendChild(panel);
 
     // ==== 4. NETTOYAGE ====
-    window.__fd_cleanup_v4 = () => {
+    window.__fd_cleanup_v5 = () => {
+        if (fake && !wasMutedBeforeFake && voice.isSelfMute()) {
+            audioActions.toggleSelfMute();
+        }
         fake = false;
-        pushVoiceState(); // Restaure ton vrai statut auprès des autres
+        pushVoiceState();
         socket.send = originalSend;
         delete socket.__originalSend;
-        document.getElementById('fd-panel-v4')?.remove();
-        window.__fd_cleanup_v4 = null;
+        document.getElementById('fd-panel-v5')?.remove();
+        window.__fd_cleanup_v5 = null;
         console.log("[FakeDeafen] Désinstallé.");
     };
 
