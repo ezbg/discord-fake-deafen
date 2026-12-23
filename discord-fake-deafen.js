@@ -2,6 +2,9 @@
     if (window.__fd_cleanup_v5) window.__fd_cleanup_v5();
 
     // ==== 1. RECHERCHE DES MODULES ====
+    if (typeof webpackChunkdiscord_app === 'undefined') {
+        return console.error("[FakeDeafen] À lancer dans la console du client Discord (ou discord.com), pas ailleurs.");
+    }
     let _mods = webpackChunkdiscord_app.push([[Symbol()], {}, (r) => r.c]);
     webpackChunkdiscord_app.pop();
     
@@ -86,7 +89,7 @@
         border: 'none', cursor: 'pointer', fontWeight: 'bold'
     });
     
-    btn.onclick = () => {
+    const toggle = () => {
         fake = !fake;
         btn.textContent = fake ? '✅ Fake Deafen : ON' : '🎧 Fake Deafen : OFF';
         btn.style.background = fake ? '#3BA55D' : '#ED4245';
@@ -106,7 +109,48 @@
 
         pushVoiceState();
     };
+    btn.onclick = toggle;
+    btn.title = 'Raccourci : Ctrl + Maj + D';
     panel.appendChild(btn);
+
+    const status = document.createElement('div');
+    Object.assign(status.style, { fontSize: '11px', color: '#b5bac1', textAlign: 'center' });
+    const refreshStatus = () => {
+        const inVoice = !!selectedStore?.getVoiceChannelId();
+        status.textContent = inVoice ? 'En vocal' : 'Pas en vocal (s\'appliquera en rejoignant)';
+    };
+    refreshStatus();
+    const statusTimer = setInterval(refreshStatus, 2000);
+    panel.appendChild(status);
+
+    const onKey = (e) => {
+        if (e.ctrlKey && e.shiftKey && !e.altKey && e.code === 'KeyD') {
+            e.preventDefault();
+            toggle();
+        }
+    };
+    window.addEventListener('keydown', onKey, true);
+
+    // Panneau déplaçable (glisser depuis le fond du panneau)
+    let drag = null;
+    panel.addEventListener('mousedown', (e) => {
+        if (e.target !== panel && e.target !== status) return;
+        const r = panel.getBoundingClientRect();
+        drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+        e.preventDefault();
+    });
+    const onMove = (e) => {
+        if (!drag) return;
+        Object.assign(panel.style, {
+            left: `${Math.max(0, e.clientX - drag.dx)}px`,
+            top: `${Math.max(0, e.clientY - drag.dy)}px`,
+            right: 'auto', bottom: 'auto'
+        });
+    };
+    const onUp = () => { drag = null; };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    panel.style.cursor = 'move';
 
     const kill = document.createElement('button');
     kill.textContent = '🛑 Désinstaller';
@@ -127,11 +171,15 @@
         fake = false;
         pushVoiceState();
         socket.send = originalSend;
+        clearInterval(statusTimer);
+        window.removeEventListener('keydown', onKey, true);
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
         delete socket.__originalSend;
         document.getElementById('fd-panel-v5')?.remove();
         window.__fd_cleanup_v5 = null;
         console.log("[FakeDeafen] Désinstallé.");
     };
 
-    console.log("[FakeDeafen] Prêt.");
+    console.log("[FakeDeafen] Prêt. Raccourci : Ctrl + Maj + D.");
 })();
