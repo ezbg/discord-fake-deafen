@@ -1,29 +1,55 @@
-# Discord Fake Deafen
+<div align="center">
+  <picture><source media="(max-width: 600px)" srcset="assets/readme/banner-mobile.svg"><img src="assets/readme/banner.svg" alt="Discord Fake Deafen: Affiche l’icône sourdine en vocal, tout en gardant le son" width="100%"></picture>
+</div>
 
-Script JavaScript qui modifie la façon dont le client Discord présente l’état d’assourdissement en vocal.
+<br>
 
-## Comprendre l’indicateur
+<p align="center">
+  <picture><img src="assets/readme/step-1.svg" alt="1. Ouvre la console, Ctrl + Maj + I, Console" width="260"></picture>
+  <picture><img src="assets/readme/step-2.svg" alt="2. Colle le script, Puis appuie sur Entrée" width="260"></picture>
+  <picture><img src="assets/readme/step-3.svg" alt="3. Active le mode, Bouton ou Ctrl + Maj + D" width="260"></picture>
+</p>
 
-L’icône affichée aux participants et la réception audio locale peuvent diverger. L’icône seule ne permet donc pas de savoir qui entend la conversation.
+<p align="center">
+  <picture><img src="assets/readme/preview.svg" alt="Aperçu animé: Discord Fake Deafen" width="440"></picture>
+</p>
+
+> Modifier le client va à l’encontre des conditions d’utilisation de Discord. À utiliser en connaissance de cause.
 
 ## Utilisation
 
-1. Ouvre Discord dans le navigateur (ou le client desktop avec les DevTools activés).
-2. Ouvre la console (`Ctrl + Maj + I`, onglet **Console**).
-3. Colle le contenu de [`discord-fake-deafen.js`](./discord-fake-deafen.js) et valide.
-4. Un panneau apparaît en bas à droite :
-   - **Fake Deafen : ON/OFF** bascule le mode (raccourci **Ctrl + Maj + D**)
-   - **Désinstaller** remet tout comme avant (socket, micro, panneau)
-   - le panneau se déplace en le glissant par son fond
+1. Ouvre Discord dans le navigateur, ou l’application avec les DevTools activés.
+2. Ouvre la console avec `Ctrl + Maj + I`, onglet **Console**.
+3. Colle le contenu de [`discord-fake-deafen.js`](discord-fake-deafen.js) et valide.
+4. Un panneau apparaît en bas à droite. Tu peux le déplacer en le glissant par son fond.
 
-Relancer le script le réinstalle proprement (l’ancienne instance est nettoyée d’abord).
+## Panneau
 
-## Fonctionnement
+| Bouton | Effet |
+| --- | --- |
+| **Fake Deafen : ON / OFF** | Active ou coupe le mode, comme `Ctrl + Maj + D` |
+| **Désinstaller** | Remet tout comme avant : connexion, micro et panneau |
 
-- Le script intercepte les messages `op 4` (Voice State Update) envoyés par le client et force `self_deaf` / `self_mute` à `true` quand le mode est actif.
-- Ton micro est réellement coupé pendant le mode, puis rétabli à la désactivation s’il était ouvert avant.
+## Bon à savoir
 
-## Limites
+- **Ton micro est vraiment coupé** pendant le mode. Il est rétabli à la fin s’il était ouvert avant.
+- Relancer le script le réinstalle proprement.
+- `Modules introuvables` dans la console : Discord a changé, le script doit être adapté.
 
-- Dépend de modules internes du client Discord (webpack) qui peuvent changer à chaque mise à jour. Si la console affiche `Modules introuvables`, le script doit être adapté.
-- Modifier le comportement du client va à l’encontre des conditions d’utilisation de Discord. À utiliser en connaissance de cause.
+## Plus de détails
+
+<details>
+<summary><b>Comment ça marche</b></summary>
+<br>
+
+Le script intercepte les messages `op 4` (Voice State Update) envoyés par le client. Quand le mode est actif, il force `self_deaf` et `self_mute` à `true`.
+
+L’icône affichée aux participants et ce que tu entends peuvent donc être différents : l’icône seule ne dit pas qui écoute.
+
+</details>
+
+---
+
+<div align="center">
+  <sub>Un bug ou une idée ? <a href="https://github.com/ezbg/discord-fake-deafen/issues">Ouvre une issue</a>.</sub>
+</div>
